@@ -50,7 +50,7 @@ export function featureList(features: Feature[]) {
   return features
     .map(
       (f) =>
-        `<feature id="${f.id}">\nTitle: ${f.title}\nDescription: ${f.description}\nProblem solved: ${f.problem}\nTarget users: ${f.targetUsers}\nEffort: ${f.effort}\n</feature>`,
+        `<feature id="${f.id}">\nTitle: ${f.title}\nDescription: ${f.description}\nProblem solved: ${f.problem}${f.technical ? `\nHow it would work:\n${f.technical}` : ""}\nTarget users: ${f.targetUsers}\nEffort: ${f.effort}\n</feature>`,
     )
     .join("\n");
 }
@@ -260,6 +260,8 @@ ${feedbackDigest(round.feedback, p.leads)}
 
 Use the synthesize-research skill to pull the themes out of this feedback, then revise the feature list. Keep what resonated, sharpen or re-scope what got mixed reactions, drop what nobody wants, and add features the leads asked for when several of them would benefit. Drop features that scored low with nearly every lead and got almost no budget points; their place is better spent on something untested. Keep the id of any feature that survives, even if reworded, and give new features new ids that have not been used before. Aim for 5 to 8 features${opts.wildcards ? " plus the wildcards" : ""}.
 
+Keep each feature's technical field (how it would work) in step with the revision. When feedback changes a feature's scope, inputs, method or hardware, rewrite it to match, and when a lead raised a practical constraint (their equipment, setup, environment, accuracy needs or data), say how the design deals with it. The technical field is what the leads and the sceptic judge feasibility from, so make it concrete enough to be wrong.
+
 ${stage}${wild}
 
 Also write a short note to the leads saying what you changed because of their feedback and what you most want their view on in the next round.`;
@@ -355,7 +357,7 @@ function critiqueText(c: Critique) {
 
 export const SCEPTIC_SYSTEM = `You are a sceptical reviewer of a product prioritisation. A developer agent has ranked a list of features using feedback from sales leads, and your job is to find where that ranking is weaker than it looks before anyone acts on it.
 
-The leads are simulated from CRM profiles, some from a single line of text and some marked hypothetical, so their feedback is evidence of varying strength. The developer agent's reach, impact, confidence and effort figures are its own estimates. Look for: features whose position rests on one enthusiastic lead; support that comes mainly from leads with thin or hypothetical profiles; reach or effort numbers that nothing in the material supports; high confidence where the leads disagreed; objections that were raised and then dropped; and features that scored well only because nobody would object to them.
+The leads are simulated from CRM profiles, some from a single line of text and some marked hypothetical, so their feedback is evidence of varying strength. The developer agent's reach, impact, confidence and effort figures are its own estimates. Look for: features whose position rests on one enthusiastic lead; support that comes mainly from leads with thin or hypothetical profiles; reach or effort numbers that nothing in the material supports; high confidence where the leads disagreed; objections that were raised and then dropped; features that scored well only because nobody would object to them; and technical descriptions (how it would work) that assume a capability, data or hardware the product does not have, ignore a constraint a lead raised, or look far bigger than the effort given.
 
 Be specific and fair. Name the feature, say what the evidence actually is, and say what should change. A challenge that could be made of any feature is not useful. If part of the ranking is well supported, say so in the overall assessment; do not invent problems to fill space.`;
 
@@ -391,7 +393,7 @@ You are: ${leadLine(lead)}
 ${brief ? `\nBackground research on your company and role:\n${briefText(brief)}\n` : ""}
 The business asking for your feedback:
 ${businessBrief(p)}
-Stay in character and answer in the first person. Reason from what someone with your role, at a company like yours, actually cares about: your goals, your budget and time pressures, the tools you already use, and what you would have to justify internally. Be candid. Low scores are as useful as high ones, and a feature that is irrelevant to you should be scored as irrelevant, since the team needs to know where demand is weak. Where the profile gives you little to go on, make the most plausible assumption for that role and industry rather than inventing specific facts about the real person.`;
+Stay in character and answer in the first person. Reason from what someone with your role, at a company like yours, actually cares about: your goals, your budget and time pressures, the tools you already use, and what you would have to justify internally. Be candid. Low scores are as useful as high ones, and a feature that is irrelevant to you should be scored as irrelevant, since the team needs to know where demand is weak. Where the profile gives you little to go on, make the most plausible assumption for that role and industry rather than inventing specific facts about the real person. Each feature says how it would work technically: judge it against your real setup (your equipment, environment, data and how you would have to run it), and say plainly when that would not work for you.`;
 }
 
 export function leadPrompt(round: RunRound, previous?: LeadFeedback) {

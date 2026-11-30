@@ -94,10 +94,18 @@ export const FeatureSchema = z.object({
   title: z.string(),
   description: z.string().describe("What the feature does, 2-4 sentences."),
   problem: z.string().describe("The customer problem it solves."),
+  technical: z
+    .string()
+    .describe(
+      "How it would work, for an engineer reading the title for the first time: the input data it uses, the method or " +
+        "algorithm, what it outputs and where that appears in the product, what it builds on that already exists, and the " +
+        "main technical risks or constraints. 3-6 short markdown bullets, concrete, no marketing.",
+    ),
   targetUsers: z.string(),
   effort: z.enum(["S", "M", "L", "XL"]),
 });
-export type Feature = z.infer<typeof FeatureSchema> & {
+export type Feature = Omit<z.infer<typeof FeatureSchema>, "technical"> & {
+  technical?: string; // missing in runs made before the field existed
   origins?: string[]; // explorer idea ids this feature came from (diverge phase)
 };
 

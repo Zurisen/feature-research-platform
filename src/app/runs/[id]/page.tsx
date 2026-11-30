@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AllBriefsActions, FeatureBriefActions } from "@/components/BriefActions";
+import { latestFeature } from "@/lib/brief";
 import Markdown from "@/components/Markdown";
 import NotesPanel from "@/components/NotesPanel";
 import { ExplorationPanel, Portfolio, TrackBadge } from "@/components/Portfolio";
@@ -173,7 +174,9 @@ export default function RunPage() {
                 </tr>
               </thead>
               <tbody>
-                {run.ranking.map((r) => (
+                {run.ranking.map((r) => {
+                  const feature = latestFeature(run, r.featureId);
+                  return (
                   <tr key={r.featureId} className="border-b border-border align-top last:border-0">
                     <td className="py-3 pr-3 font-semibold whitespace-nowrap">
                       {r.rank}
@@ -195,7 +198,9 @@ export default function RunPage() {
                         {run.insights?.bigBets.includes(r.featureId) && <span className="badge ml-2 text-warn">Big bet</span>}
                         <TrackBadge track={r.track} />
                       </p>
-                      <div className="mt-1 text-muted"><Markdown inline>{r.rationale}</Markdown></div>
+                      {feature && <div className="mt-1"><Markdown inline>{feature.description}</Markdown></div>}
+                      {feature?.technical?.trim() && <TechnicalDetails text={feature.technical} />}
+                      <div className="mt-1 text-muted"><span className="font-medium">Why this rank:</span> <Markdown inline>{r.rationale}</Markdown></div>
                       {r.champions.length > 0 && <p className="mt-1"><span className="text-good">Wanted by:</span> {r.champions.join(", ")}</p>}
                       {r.concerns && <div className="mt-1"><span className="text-warn">Concern:</span> <Markdown inline>{r.concerns}</Markdown></div>}
                       {r.track === "validate" && r.experiment?.trim() && (
@@ -227,7 +232,8 @@ export default function RunPage() {
                     <td className="py-3 pr-3 uppercase">{r.effort ?? "—"}</td>
                     <td className="py-3">{r.quarter ? `Q${r.quarter}` : "—"}</td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -400,6 +406,7 @@ function RoundView({ round, leadCount, leadName }: { round: RunRound; leadCount:
               </span>
             </div>
             <div className="mt-2 text-sm"><Markdown inline>{f.description}</Markdown></div>
+            {f.technical?.trim() && <TechnicalDetails text={f.technical} />}
             <p className="mt-1 text-sm text-muted">Problem: {f.problem} · For: {f.targetUsers}</p>
             {f.origins && f.origins.length > 0 && <p className="hint mt-1">From explorer ideas {f.origins.join(", ")}</p>}
             {reactions.length > 0 && (
@@ -474,5 +481,15 @@ function Insights({ run }: { run: Run }) {
         ) : <p>—</p>}
       </div>
     </div>
+  );
+}
+
+/** The feature's technical description, folded by default so the ranking stays scannable. */
+function TechnicalDetails({ text }: { text: string }) {
+  return (
+    <details className="mt-1 text-sm [&[open]>summary]:mb-1">
+      <summary className="cursor-pointer text-accent select-none">How it would work</summary>
+      <div className="font-sans"><Markdown>{text}</Markdown></div>
+    </details>
   );
 }

@@ -7,7 +7,7 @@ import { finalPoints, finalScores, type Feature, type Project, type RankedFeatur
 
 const EFFORT_MONTHS: Record<string, number> = { xs: 1, s: 3, m: 5, l: 8, xl: 13 };
 
-function latestFeature(run: Run, featureId: string): Feature | undefined {
+export function latestFeature(run: Run, featureId: string): Feature | undefined {
   for (let i = run.rounds.length - 1; i >= 0; i--) {
     const f = run.rounds[i].features.find((x) => x.id === featureId);
     if (f) return f;
@@ -62,6 +62,7 @@ export function featureBrief(run: Run, project: Project | null, featureId: strin
   out.push("## The feature");
   if (f) {
     out.push(f.description);
+    if (f.technical?.trim()) out.push("### How it would work", f.technical.trim());
     out.push(`- **Problem it solves:** ${f.problem}`);
     out.push(`- **For:** ${f.targetUsers}`);
     out.push(`- **Rough size (developer agent's guess):** ${f.effort}${r?.effort ? `, about ${EFFORT_MONTHS[r.effort] ?? "?"} person-months in the RICE estimate` : ""}`);
