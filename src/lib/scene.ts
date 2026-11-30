@@ -20,11 +20,33 @@ export type TeamMember = { id: string; name: string; kind: "lead" | "explorer" |
 export const DEVELOPER_ID = "developer";
 export const SCEPTIC_ID = "sceptic";
 // Lead colours are the data-viz categorical palette in its validated order (identity, never rank),
-// stepped separately for light and dark surfaces. Leads beyond the eighth share a neutral gray.
+// stepped separately for light and dark surfaces. Leads beyond the eighth get generated hues (see leadColor).
 const PALETTE = {
-  light: { developer: "#1a1a18", explorer: "#55534d", estimator: "#7d7b74", sceptic: "#8a8880", overflow: "#a09e96", leads: ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"] },
-  dark: { developer: "#edece7", explorer: "#bdbbb3", estimator: "#94928a", sceptic: "#8a8880", overflow: "#6f6e68", leads: ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#0ca30c", "#9085e9", "#e66767"] },
+  light: { developer: "#1a1a18", explorer: "#55534d", estimator: "#7d7b74", sceptic: "#8a8880", leads: ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"] },
+  dark: { developer: "#edece7", explorer: "#bdbbb3", estimator: "#94928a", sceptic: "#8a8880", leads: ["#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#0ca30c", "#9085e9", "#e66767"] },
 };
+
+function hslHex(h: number, sat: number, light: number) {
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = sat * Math.min(light, 1 - light);
+  const f = (n: number) => light - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  return "#" + [0, 8, 4].map((n) => Math.round(f(n) * 255).toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Every lead gets a colour. The first eight use the palette; the next four fill the hues it leaves out,
+ * and any after that step around the hue circle by the golden angle. The colour depends only on the lead's
+ * position, so it stays the same across reloads.
+ */
+export function leadColor(i: number, dark = false) {
+  const leads = (dark ? PALETTE.dark : PALETTE.light).leads;
+  if (i < leads.length) return leads[i];
+  // First fill the gaps the palette leaves (cyan, magenta, olive, brown), then step by the golden angle.
+  const gaps: [number, number, number][] = [[187, 0.75, 0.4], [292, 0.55, 0.5], [75, 0.7, 0.36], [25, 0.5, 0.32]];
+  const j = i - leads.length;
+  const [hue, sat, light] = gaps[j] ?? [(110 + (j - gaps.length) * 137.508) % 360, 0.6, 0.44];
+  return dark ? hslHex(hue, Math.min(sat + 0.05, 0.8), light + 0.22) : hslHex(hue, sat, light);
+}
 
 type Step = "briefs" | "explore" | "research" | "positions" | "rebuttal" | "revise" | "rank" | "sceptic" | "other";
 
@@ -107,7 +129,7 @@ export function deriveAgents(run: Run, project: Project | null, dark = false): S
       state = "error";
       text = last.text;
     }
-    return { id: l.id, name: label, subtitle: [l.title !== label ? l.title : "", l.company].filter(Boolean).join(" · "), role: "lead", state, text, color: colors.leads[i] ?? colors.overflow };
+    return { id: l.id, name: label, subtitle: [l.title !== label ? l.title : "", l.company].filter(Boolean).join(" · "), role: "lead", state, text, color: leadColor(i, dark) };
   });
 
   const others: SceneAgent[] = [];
